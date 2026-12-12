@@ -2263,6 +2263,9 @@ def _function_execution_error_result(
     message = "Error: Function failed."
     if include_detailed_errors:
         message = f"{message} Exception: {exception}"
+    elif getattr(exception, "model_facing", False) and str(exception):
+        # MCP isError (and similar) text is written for the model to self-correct.
+        message = f"Error: {exception}"
     return _finalize_function_result(
         call_id=function_call.call_id,  # type: ignore[arg-type]
         id=function_call.id,

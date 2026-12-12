@@ -182,9 +182,25 @@ class ToolException(AgentFrameworkException):
 
 
 class ToolExecutionException(ToolException):
-    """A tool or prompt call failed at runtime."""
+    """A tool or prompt call failed at runtime.
 
-    pass
+    When ``model_facing`` is True, the exception message is intended for the
+    language model (for example MCP ``isError`` tool results) and should be
+    returned in the function result by default without requiring
+    ``include_detailed_errors``.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        inner_exception: Exception | None = None,
+        log_level: Literal[0] | Literal[10] | Literal[20] | Literal[30] | Literal[40] | Literal[50] | None = 10,
+        *args: Any,
+        model_facing: bool = False,
+        **kwargs: Any,
+    ):
+        self.model_facing = model_facing
+        super().__init__(message, inner_exception=inner_exception, log_level=log_level, *args, **kwargs)
 
 
 class UserInputRequiredException(ToolException):

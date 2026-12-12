@@ -141,12 +141,19 @@ def _mcp_tool_exception(
 def _mcp_tool_execution_exception(
     message: str,
     inner_exception: Exception | None = None,
+    *,
+    model_facing: bool = False,
 ) -> ToolExecutionException:
-    """Create an MCP tool exception without leaking details through automatic logs."""
+    """Create an MCP tool exception without leaking details through automatic logs.
+
+    Set ``model_facing=True`` for MCP ``isError`` tool results so the server's
+    error text reaches the model by default (MCP error-handling guidance).
+    """
     return ToolExecutionException(
         message,
         inner_exception=inner_exception,
         log_level=_mcp_exception_log_level(),
+        model_facing=model_facing,
     )
 
 
@@ -4052,7 +4059,7 @@ class MCPTool:
                     if span.is_recording():
                         set_mcp_span_error(span, "tool_error", text or str(parsed))
                         span_error_recorded = True
-                    raise _mcp_tool_execution_exception(text or str(parsed))
+                    raise _mcp_tool_execution_exception(text or str(parsed), model_facing=True)
                 return parser(result)
             except UserInputRequiredException:
                 raise

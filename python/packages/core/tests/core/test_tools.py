@@ -548,6 +548,33 @@ async def test_invoke_revalidates_constructed_input_model_instance():
     assert type(received[0]) is datetime
 
 
+async def test_auto_invoke_surfaces_model_facing_tool_errors_by_default():
+    """MCP isError text (model_facing ToolExecutionException) reaches the model (#10688)."""
+    from agent_framework.exceptions import ToolExecutionException
+
+    @tool
+    def book(date: str) -> str:
+        raise ToolExecutionException(
+            "Invalid date: must be in the future.",
+            model_facing=True,
+            log_level=None,
+        )
+
+    function_call = Content.from_function_call(
+        call_id="c1",
+        name=book.name,
+        arguments='{"date": "2020-01-01"}',
+    )
+    result = await _auto_invoke_function(
+        function_call,
+        config=normalize_function_invocation_configuration(None),
+        tool_map={book.name: book},
+    )
+    assert result.type == "function_result"
+    assert result.result == "Error: Invalid date: must be in the future."
+    assert "Function failed." not in str(result.result)
+
+
 async def test_auto_invoke_preserves_explicit_null_argument():
     """The auto function-calling path must preserve an explicit null argument too.
 
